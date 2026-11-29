@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>OSAKA · ISHIGAKI 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #e2e8f0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input, select, textarea {
+      user-select: text;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- 앱 전체 컨테이너 (모바일 최적화 및 PC 중앙 정렬) -->
+  <div class="max-w-md mx-auto min-h-screen bg-slate-50 shadow-2xl flex flex-col relative pb-24">
+
+    <!-- 상단 헤더 -->
+    <header class="bg-slate-900 text-white px-4 py-3.5 sticky top-0 z-30 shadow-md">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 class="text-base font-extrabold tracking-tight text-white truncate">OSAKA · ISHIGAKI</h1>
+          <p class="text-[11px] font-medium text-slate-400 mt-0.5 tracking-wide">12.08 — 12.12 · 수현 · 하리</p>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <!-- 데이터 공유/백업 버튼 (GitHub Pages 정적 웹앱 기기 간 동기화용) -->
+          <button onclick="openSyncModal()" class="bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 px-2.5 py-1.5 rounded-xl transition flex flex-col items-center justify-center" title="데이터 백업 및 공유">
+            <i class="fa-solid fa-cloud-arrow-up text-xs text-blue-400 mb-0.5"></i>
+            <span class="text-[10px] font-bold text-slate-200">공유·백업</span>
+          </button>
+
+          <!-- 환율 배지 -->
+          <button onclick="openRateModal()" class="text-right bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 px-2.5 py-1.5 rounded-xl transition">
+            <div class="text-[10px] text-slate-400 flex items-center justify-end gap-1">
+              <span id="rate-source-badge" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span>환율수정</span>
+            </div>
+            <div class="text-xs font-extrabold text-amber-300">100¥ = <span id="header-rate">845</span>원</div>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main id="app-content" class="flex-1 p-4 space-y-4 animate-fade">
+      <!-- 탭별 화면이 여기에 동적으로 렌더링됩니다 -->
+    </main>
+
+    <!-- 하단 고정 내비게이션 -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white/95 backdrop-blur-md border-t border-slate-200 flex justify-around items-center h-16 z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.05)]">
+      <button onclick="switchMainTab('schedule')" id="nav-schedule" class="nav-btn flex flex-col items-center justify-center w-full h-full text-blue-600 font-bold active:scale-95 transition">
+        <i class="fa-solid fa-calendar-days text-lg mb-1"></i>
+        <span class="text-[11px]">일정·체크</span>
+      </button>
+      <button onclick="switchMainTab('settlement')" id="nav-settlement" class="nav-btn flex flex-col items-center justify-center w-full h-full text-slate-400 active:scale-95 transition">
+        <i class="fa-solid fa-calculator text-lg mb-1"></i>
+        <span class="text-[11px]">환율·각자정산</span>
+      </button>
+      <button onclick="switchMainTab('checklist')" id="nav-checklist" class="nav-btn flex flex-col items-center justify-center w-full h-full text-slate-400 active:scale-95 transition">
+        <i class="fa-solid fa-suitcase-rolling text-lg mb-1"></i>
+        <span class="text-[11px]">준비물·살것</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 1. 환율 설정 모달 -->
+  <div id="rate-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-xs p-5 shadow-2xl animate-fade">
+      <h3 class="text-base font-bold text-slate-900 mb-1">엔화 환율 설정 (100엔 기준)</h3>
+      <p class="text-xs text-slate-500 mb-3">실시간 환율을 불러오거나 엑셀 기준(845원) 등으로 직접 입력할 수 있습니다.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-semibold text-slate-600">100¥ 당 원화 (₩)</label>
+          <input type="number" id="input-rate" step="0.1" class="w-full mt-1 px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-bold focus:outline-none focus:border-blue-500" />
+        </div>
+        <div class="flex gap-2">
+          <button onclick="fetchLiveRate()" class="flex-1 py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold hover:bg-emerald-100 active:scale-95 transition">
+            <i class="fa-solid fa-rotate mr-1"></i>실시간 환율
+          </button>
+          <button onclick="setExcelRate()" class="flex-1 py-2.5 bg-slate-100 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-200 active:scale-95 transition">
+            엑셀 기준(845원)
+          </button>
+        </div>
+        <div class="flex gap-2 pt-2 border-t">
+          <button onclick="closeRateModal()" class="flex-1 py-2.5 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-xl">취소</button>
+          <button onclick="saveRate()" class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold shadow-sm">저장</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 일정 추가/수정 모달 -->
+  <div id="schedule-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl animate-fade">
+      <h3 id="schedule-modal-title" class="text-base font-bold text-slate-900 mb-3">일정 추가</h3>
+      <input type="hidden" id="edit-schedule-id" />
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">날짜</label>
+            <select id="sched-date" class="w-full mt-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs bg-white">
+              <option value="12/7">12/7 (월) 전야</option>
+              <option value="12/8">12/8 (화) 오사카1</option>
+              <option value="12/9">12/9 (수) 교토</option>
+              <option value="12/10">12/10 (목) 이시가키1</option>
+              <option value="12/11">12/11 (금) 이시가키2</option>
+              <option value="12/12">12/12 (토) 귀국</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">시간 (HH:MM 권장)</label>
+            <input type="text" id="sched-time" placeholder="예: 14:30" class="w-full mt-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">분류</label>
+          <select id="sched-cat" class="w-full mt-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs bg-white">
+            <option value="교통">교통</option>
+            <option value="항공">항공</option>
+            <option value="숙소">숙소</option>
+            <option value="맛집/카페">맛집/카페</option>
+            <option value="관광">관광</option>
+            <option value="쇼핑">쇼핑</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">일정 내용</label>
+          <input type="text" id="sched-title" placeholder="예: 도톤보리 글리코상 & 타코야키" class="w-full mt-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">예상 비용 (선택)</label>
+            <input type="number" id="sched-cost" placeholder="0" class="w-full mt-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">통화</label>
+            <select id="sched-curr" class="w-full mt-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs bg-white">
+              <option value="JPY">엔화 (¥)</option>
+              <option value="KRW">원화 (₩)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">구글맵 검색 키워드 (선택)</label>
+          <input type="text" id="sched-map" placeholder="비워두면 일정 내용으로 검색" class="w-full mt-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs" />
+        </div>
+      </div>
+      <div class="flex gap-2 mt-4 pt-3 border-t">
+        <button onclick="closeScheduleModal()" class="flex-1 py-2.5 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-xl">취소</button>
+        <button onclick="saveSchedule()" class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold shadow-sm">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 지출/정산 추가 모달 -->
+  <div id="expense-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl animate-fade">
+      <h3 class="text-base font-bold text-slate-900 mb-3">정산 내역 추가</h3>
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">구분</label>
+            <select id="exp-cat" class="w-full mt-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs bg-white">
+              <option value="교통">교통</option>
+              <option value="숙박">숙박</option>
+              <option value="음식">음식</option>
+              <option value="쇼핑">쇼핑</option>
+              <option value="관광">관광</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">결제자</label>
+            <select id="exp-payer" class="w-full mt-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs bg-white">
+              <option value="수현">수현 결제</option>
+              <option value="하리">하리 결제</option>
+              <option value="미정">결제자 미정</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">항목 내용</label>
+          <input type="text" id="exp-title" placeholder="예: 이치란 라멘, 편의점 야식 등" class="w-full mt-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">금액</label>
+            <input type="number" id="exp-amount" placeholder="금액 입력" class="w-full mt-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs font-bold" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">통화</label>
+            <select id="exp-curr" class="w-full mt-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs bg-white">
+              <option value="JPY">엔화 (¥)</option>
+              <option value="KRW">원화 (₩)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-semibold text-slate-600">정산 방식 (부담 대상)</label>
+          <select id="exp-split" class="w-full mt-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs bg-white">
+            <option value="both">공통 (수현 50% : 하리 50%)</option>
+            <option value="hari">하리 단독 부담 (100% 하리)</option>
+            <option value="suhyun">수현 단독 부담 (100% 수현)</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex gap-2 mt-4 pt-3 border-t">
+        <button onclick="closeExpenseModal()" class="flex-1 py-2.5 text-xs font-bold text-slate-500 hover:bg-slate-100 rounded-xl">취소</button>
+        <button onclick="saveExpense()" class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold shadow-sm">추가하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. 데이터 백업 및 공유 모달 (하리 <-> 수현 기기 간 동기화) -->
+  <div id="sync-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl animate-fade max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="text-base font-bold text-slate-900"><i class="fa-solid fa-share-nodes text-blue-600 mr-1.5"></i>여행 데이터 공유 & 백업</h3>
+        <button onclick="closeSyncModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-[11px] text-slate-500 mb-3 leading-relaxed">
+        수정한 일정이나 정산 내역을 카톡으로 보내 하리·수현 각자의 폰에 똑같이 반영할 수 있습니다.
+      </p>
+
+      <div class="space-y-3">
+        <!-- 내보내기 영역 -->
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-slate-800">1. 내 데이터 내보내기 (전송용)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="copyJsonToClipboard()" class="py-2.5 px-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+              <i class="fa-regular fa-copy"></i> 코드 복사하기
+            </button>
+            <button onclick="downloadJsonFile()" class="py-2.5 px-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+              <i class="fa-solid fa-download"></i> JSON 파일저장
+            </button>
+          </div>
+        </div>
+
+        <!-- 불러오기 영역 -->
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-slate-800">2. 받은 데이터 불러오기 (덮어쓰기)</div>
+          <textarea id="import-json-text" rows="3" placeholder="카톡으로 받은 백업 코드를 여기에 붙여넣으세요..." class="w-full p-2.5 border border-slate-300 rounded-xl text-[11px] font-mono bg-white focus:outline-none focus:border-blue-500"></textarea>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="importJsonFromText()" class="py-2.5 px-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+              <i class="fa-solid fa-paste"></i> 코드로 적용
+            </button>
+            <label class="py-2.5 px-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition">
+              <i class="fa-solid fa-folder-open"></i> 파일 열기
+              <input type="file" id="import-json-file" accept=".json,application/json" onchange="importJsonFromFile(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-4 pt-3 border-t flex justify-end">
+        <button onclick="closeSyncModal()" class="w-full py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 커스텀 알림/확인 모달 (alert / confirm 대체) -->
+  <div id="custom-dialog" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[60] hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-xs p-5 shadow-2xl animate-fade">
+      <h4 id="dialog-title" class="text-sm font-extrabold text-slate-900 mb-1.5">알림</h4>
+      <p id="dialog-message" class="text-xs text-slate-600 leading-relaxed mb-4"></p>
+      <div id="dialog-buttons" class="flex gap-2"></div>
+    </div>
+  </div>
+
+  <!-- 토스트 메시지 -->
+  <div id="toast-msg" class="fixed bottom-20 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg z-50 hidden transition-opacity"></div>
+
+  <script>
+    // ==========================================
+    // 0. 커스텀 다이얼로그 및 토스트 유틸리티 (alert/confirm 미사용)
+    // ==========================================
+    function showToast(msg) {
+      const toast = document.getElementById('toast-msg');
+      toast.innerText = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    function showAlert(message, title = '알림') {
+      return new Promise((resolve) => {
+        const dialog = document.getElementById('custom-dialog');
+        document.getElementById('dialog-title').innerText = title;
+        document.getElementById('dialog-message').innerText = message;
+        const btnWrap = document.getElementById('dialog-buttons');
+        btnWrap.innerHTML = `
+          <button id="dialog-ok-btn" class="w-full py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold">확인</button>
+        `;
+        dialog.classList.remove('hidden');
+        dialog.classList.add('flex');
+        document.getElementById('dialog-ok-btn').onclick = () => {
+          dialog.classList.add('hidden');
+          dialog.classList.remove('flex');
+          resolve(true);
+        };
+      });
+    }
+
+    function showConfirm(message, title = '확인') {
+      return new Promise((resolve) => {
+        const dialog = document.getElementById('custom-dialog');
+        document.getElementById('dialog-title').innerText = title;
+        document.getElementById('dialog-message').innerText = message;
+        const btnWrap = document.getElementById('dialog-buttons');
+        btnWrap.innerHTML = `
+          <button id="dialog-cancel-btn" class="flex-1 py-2.5 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold">취소</button>
+          <button id="dialog-confirm-btn" class="flex-1 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold">확인</button>
+        `;
+        dialog.classList.remove('hidden');
+        dialog.classList.add('flex');
+        document.getElementById('dialog-cancel-btn').onclick = () => {
+          dialog.classList.add('hidden');
+          dialog.classList.remove('flex');
+          resolve(false);
+        };
+        document.getElementById('dialog-confirm-btn').onclick = () => {
+          dialog.classList.add('hidden');
+          dialog.classList.remove('flex');
+          resolve(true);
+        };
+      });
+    }
+
+    // ==========================================
+    // 1. 초기 데이터 (업로드된 엑셀 시트 기반 100% 보존)
+    // ==========================================
+    const DEFAULT_DATA = {
+      rate: 845, // 엑셀 '정산' 시트 기준 100엔 = 845원
+      rateType: '엑셀기준',
+      schedules: [
+        // 12/7
+        { id: 101, date: '12/7', time: '저녁', cat: '기타', title: '수현이네 집 집결 & 최종 짐 점검', cost: 0, curr: 'KRW', mapQuery: '명장역', done: false },
+        // 12/8 (엑셀 일정표 시트)
+        { id: 201, date: '12/8', time: '04:50', cat: '교통', title: '택시 명장역 이동 (5:18분까지 도착)', cost: 0, curr: 'KRW', mapQuery: '명장역', done: false },
+        { id: 202, date: '12/8', time: '05:18', cat: '교통', title: '지하철: 명장역 - 미남역 - 대저역 - 공항역', cost: 1800, curr: 'KRW', mapQuery: '김해국제공항역', done: false },
+        { id: 203, date: '12/8', time: '06:20', cat: '항공', title: '체크인 후 라운지 이용', cost: 0, curr: 'KRW', mapQuery: '김해국제공항 국제선', done: false },
+        { id: 204, date: '12/8', time: '07:55', cat: '항공', title: '비행 (이스타 부산-오사카, 09:40 도착)', cost: 0, curr: 'KRW', mapQuery: '간사이국제공항', done: false },
+        { id: 205, date: '12/8', time: '10:12', cat: '교통', title: '10:12 / 10:26 난카이 공항선 (ICOCA) - 난바역', cost: 970, curr: 'JPY', mapQuery: '난카이 난바역', done: false },
+        { id: 206, date: '12/8', time: '11:30', cat: '숙소', title: '난바역 - 소테츠 호텔 (도보 12m) 짐 맡기기', cost: 0, curr: 'JPY', mapQuery: '소테츠 그랜드 프레사 오사카 난바', done: false },
+        { id: 207, date: '12/8', time: '12:00', cat: '맛집/카페', title: '점심 식사 (난바/도톤보리 주변)', cost: 0, curr: 'JPY', mapQuery: '도톤보리 맛집', done: false },
+        // 12/9
+        { id: 301, date: '12/9', time: '10:00', cat: '관광', title: '교토 자유 일정 (일정을 추가해보세요)', cost: 0, curr: 'JPY', mapQuery: '교토', done: false },
+        // 12/10 (엑셀 일정표 시트)
+        { id: 401, date: '12/10', time: '05:15', cat: '교통', title: '공항급행 (난바역 5:15 출발 → 간사이공항)', cost: 970, curr: 'JPY', mapQuery: '간사이국제공항 제1터미널', done: false },
+        { id: 402, date: '12/10', time: '08:30', cat: '항공', title: 'ANA 항공 오사카 - 이시가키 (11:20 도착)', cost: 0, curr: 'JPY', mapQuery: '신 이시가키 공항', done: false },
+        { id: 403, date: '12/10', time: '12:00', cat: '숙소', title: '이시가키 숙소(ANA) 이동 및 점심', cost: 0, curr: 'JPY', mapQuery: 'ANA 인터컨티넨탈 이시가키 리조트', done: false },
+        // 12/11
+        { id: 501, date: '12/11', time: '10:00', cat: '관광', title: '이시가키 자유 일정 (일정을 추가해보세요)', cost: 0, curr: 'JPY', mapQuery: '이시가키섬', done: false },
+        // 12/12 (엑셀 정산/비행기 시트 참고)
+        { id: 601, date: '12/12', time: '13:30', cat: '항공', title: '진에어 이시가키 - 인천 (13:30 - 16:10)', cost: 0, curr: 'KRW', mapQuery: '인천국제공항', done: false },
+        { id: 602, date: '12/12', time: '19:35', cat: '항공', title: '진에어 김포 - 부산 (19:35 - 20:40)', cost: 0, curr: 'KRW', mapQuery: '김포국제공항 국내선', done: false }
+      ],
+      // 엑셀 '일정표' 시트 우측 [해야하는 것] & [어플]
+      todos: [
+        { id: 1, group: '해야하는 것', text: '비짓재팬 앱 (입국절차 등록)', done: false },
+        { id: 2, group: '해야하는 것', text: '면세 절차 (뜯어도 되는지) 알아보기', done: true },
+        { id: 3, group: '해야하는 것', text: '유심 사기 (무제한, 로컬망)', done: false },
+        { id: 4, group: '해야하는 것', text: '여행자보험 가입', done: false },
+        { id: 5, group: '해야하는 것', text: '교토 기모노 새벽 예약 (필요시 확인)', done: false },
+        { id: 6, group: '필수 어플', text: '카드리더 (ICOCA 잔액 확인)', done: false },
+        { id: 7, group: '필수 어플', text: 'Payke (바코드 스캔 번역)', done: false },
+        { id: 8, group: '필수 어플', text: 'Charichari (공유 자전거)', done: false },
+        { id: 9, group: '필수 어플', text: '타베로그 (일본 맛집 평점)', done: false },
+        { id: 10, group: '필수 어플', text: 'Japan Transit Planner (지하철 환승)', done: false },
+        { id: 11, group: '필수 어플', text: 'Kuli kuli / 파파고 (손글씨·메뉴 번역)', done: false },
+        { id: 12, group: '필수 어플', text: 'Visit Japan Web (웹 바로가기)', done: false }
+      ],
+      // 엑셀 '정산' 시트 데이터
+      expenses: [
+        { id: 1, date: '11/16', cat: '교통', title: '항공권 (이스타 부산-오사카)', amount: 200000, curr: 'KRW', payer: '수현', split: 'both' },
+        { id: 2, date: '11/16', cat: '숙박', title: '오사카 숙소 2박 (소테츠 난바)', amount: 170700, curr: 'KRW', payer: '수현', split: 'both' },
+        { id: 3, date: '11/24', cat: '교통', title: '항공권 (오사카-이시가키)', amount: 316157, curr: 'KRW', payer: '수현', split: 'both' },
+        { id: 4, date: '11/24', cat: '교통', title: '항공권 (진에어 이시가키-인천)', amount: 305000, curr: 'KRW', payer: '미정', split: 'both' },
+        { id: 5, date: '11/24', cat: '숙박', title: '이시가키 숙소 2박 (ANA)', amount: 36000, curr: 'JPY', payer: '미정', split: 'both' },
+        { id: 6, date: '11/24', cat: '교통', title: '김포-부산 진에어 (7:35-8:40)', amount: 46210, curr: 'KRW', payer: '수현', split: 'hari' }
+      ],
+      // 엑셀 'hr buylist' & 'su buylist' 시트 데이터
+      checklists: {
+        hr: {
+          packing: [
+            { id: 'hr-p1', cat: '디지털', text: '보조배터리', done: false },
+            { id: 'hr-p2', cat: '디지털', text: '보조배터리 충전기', done: false },
+            { id: 'hr-p3', cat: '디지털', text: '핸드폰 충전기', done: false },
+            { id: 'hr-p4', cat: '디지털', text: '서브폰', done: false },
+            { id: 'hr-p5', cat: '디지털', text: '변압기 2개 (110V 돼지코)', done: false },
+            { id: 'hr-p6', cat: '화장', text: '머리끈, 빗, 헤어오일', done: false },
+            { id: 'hr-p7', cat: '화장', text: '스킨케어', done: false },
+            { id: 'hr-p8', cat: '화장', text: '화장품 파우치 (선크림 필수)', done: false },
+            { id: 'hr-p9', cat: '화장', text: '고데기 (프리볼트 확인)', done: false },
+            { id: 'hr-p10', cat: '화장', text: '클렌징티슈', done: false },
+            { id: 'hr-p11', cat: '화장', text: '클렌징폼, 클렌징밤', done: false },
+            { id: 'hr-p12', cat: '화장', text: '샴푸, 린스, 바디워시', done: false },
+            { id: 'hr-p13', cat: '화장', text: '칫솔, 치약', done: false },
+            { id: 'hr-p14', cat: '옷', text: '3일치 속옷, 양말', done: false },
+            { id: 'hr-p15', cat: '옷', text: '3일치 옷', done: false },
+            { id: 'hr-p16', cat: '옷', text: '목걸이, 반지', done: false },
+            { id: 'hr-p17', cat: '옷', text: '지퍼백 2개', done: false },
+            { id: 'hr-p18', cat: '옷', text: '양우산', done: false },
+            { id: 'hr-p19', cat: '옷', text: '잠옷', done: false },
+            { id: 'hr-p20', cat: '옷', text: '버릴 슬리퍼 or 신발가방', done: false }
+          ],
+          buying: [
+            { id: 'hr-b1', store: '돈키호테', text: '에포크케미컬 시미토리 20 얼룩제거펜 치이카와', done: false },
+            { id: 'hr-b2', store: '엣코스메', text: '세잔느 무펄 하라 (엣코스메)', done: false },
+            { id: 'hr-b3', store: 'isshin drug', text: '치이카와 야돔', done: false },
+            { id: 'hr-b4', store: '패밀리마트', text: '컵라면 마라탕', done: false },
+            { id: 'hr-b5', store: '패밀리마트', text: '수플레 푸딩', done: false },
+            { id: 'hr-b6', store: '로손', text: '모찌뿌요', done: false },
+            { id: 'hr-b7', store: '로손', text: '피자 포테이토 맛 치타라', done: false },
+            { id: 'hr-b8', store: '세븐일레븐', text: '오뎅', done: false },
+            { id: 'hr-b9', store: '세븐일레븐', text: '모리나가 베이크 치즈케이크', done: false },
+            { id: 'hr-b10', store: '기타/잡화', text: '실바니안', done: false },
+            { id: 'hr-b11', store: '기타/잡화', text: '포켓몬 30주년 카드', done: false },
+            { id: 'hr-b12', store: '무인양품', text: '무인양품 백도그린티, 머스캣그린루이보스티', done: false }
+          ]
+        },
+        su: {
+          packing: [
+            { id: 'su-p1', cat: '디지털', text: '보조배터리', done: false },
+            { id: 'su-p2', cat: '디지털', text: '보조배터리 충전기', done: false },
+            { id: 'su-p3', cat: '디지털', text: '핸드폰 충전기', done: false },
+            { id: 'su-p4', cat: '디지털', text: '서브폰', done: false },
+            { id: 'su-p5', cat: '디지털', text: '변압기 2개 (110V 돼지코)', done: false },
+            { id: 'su-p6', cat: '화장', text: '배드버그 킬러', done: false },
+            { id: 'su-p7', cat: '화장', text: '머리끈, 빗, 헤어오일', done: false },
+            { id: 'su-p8', cat: '화장', text: '스킨케어', done: false },
+            { id: 'su-p9', cat: '화장', text: '화장품 파우치 (선크림)', done: false },
+            { id: 'su-p10', cat: '화장', text: '봉고데기 (판고데기)', done: false },
+            { id: 'su-p11', cat: '화장', text: '클렌징티슈, 클렌징폼', done: false },
+            { id: 'su-p12', cat: '화장', text: '칫솔, 치약', done: false },
+            { id: 'su-p13', cat: '옷', text: '4일치 속옷, 양말', done: false },
+            { id: 'su-p14', cat: '옷', text: '3일치 옷 (+윗옷 1개)', done: false },
+            { id: 'su-p15', cat: '옷', text: '잠옷', done: false },
+            { id: 'su-p16', cat: '옷', text: '지퍼백 2개', done: false },
+            { id: 'su-p17', cat: '옷', text: '양우산', done: false },
+            { id: 'su-p18', cat: '옷', text: '버릴 슬리퍼 or 신발가방', done: false },
+            { id: 'su-p19', cat: '옷', text: '목걸이, 반지', done: false }
+          ],
+          buying: [
+            { id: 'su-b1', store: '돈키호테', text: '에포크케미컬 시미토리 20 얼룩제거펜 치이카와', done: false },
+            { id: 'su-b2', store: '엣코스메', text: '세잔느 무펄 하라 (엣코스메)', done: false },
+            { id: 'su-b3', store: 'isshin drug', text: '캔메이크 마스카라, 쉐딩', done: false },
+            { id: 'su-b4', store: 'isshin drug', text: '스핀파우더 or 시크릿파우더', done: false },
+            { id: 'su-b5', store: 'isshin drug', text: '일본 생리대', done: false },
+            { id: 'su-b6', store: 'isshin drug', text: '고바야시 한방울 (소취제)', done: false },
+            { id: 'su-b7', store: 'isshin drug', text: '안약', done: false },
+            { id: 'su-b8', store: 'isshin drug', text: '마스카라 리무버', done: false },
+            { id: 'su-b9', store: 'isshin drug', text: '란도린 섬유 탈취제', done: false },
+            { id: 'su-b10', store: '스탠다드 프로덕트', text: '보냉백', done: false },
+            { id: 'su-b11', store: '스탠다드 프로덕트', text: '미니 장바구니', done: false },
+            { id: 'su-b12', store: '스탠다드 프로덕트', text: '파우치', done: false },
+            { id: 'su-b13', store: '유니클로', text: '히트텍', done: false },
+            { id: 'su-b14', store: '3 COINS', text: '3 COINS 쇼핑 아이템', done: false }
+          ]
+        }
+      }
+    };
+
+    // ==========================================
+    // 2. 상태 관리 (localStorage 연동)
+    // ==========================================
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem('japan_trip_2026_v1');
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        const parsed = JSON.parse(raw);
+        if (!parsed.schedules || !parsed.expenses || !parsed.checklists) {
+          return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+        return parsed;
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_DATA));
+      }
+    }
+
+    let appState = loadSavedState();
+    let currentMainTab = 'schedule';
+    let currentScheduleDate = '12/8';
+    let currentPerson = 'hr'; // 'hr' (하리) or 'su' (수현)
+    let currentCheckSubTab = 'packing'; // 'packing' or 'buying'
+
+    function saveState() {
+      try {
+        localStorage.setItem('japan_trip_2026_v1', JSON.stringify(appState));
+      } catch (e) {
+        showToast('저장 공간이 부족하여 일부 데이터가 저장되지 않았습니다.');
+      }
+      updateHeaderRate();
+    }
+
+    async function resetAllData() {
+      const ok = await showConfirm('모든 수정 내역을 초기화하고 처음 엑셀 원본 데이터로 되돌릴까요?', '데이터 초기화');
+      if (ok) {
+        localStorage.removeItem('japan_trip_2026_v1');
+        appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+        saveState();
+        render();
+        showToast('엑셀 원본 데이터로 초기화되었습니다.');
+      }
+    }
+
+    // ==========================================
+    // 2-1. JSON 데이터 공유/백업 및 복원 (GitHub Pages 환경 최적화)
+    // ==========================================
+    function openSyncModal() {
+      document.getElementById('import-json-text').value = '';
+      document.getElementById('sync-modal').classList.remove('hidden');
+      document.getElementById('sync-modal').classList.add('flex');
+    }
+
+    function closeSyncModal() {
+      document.getElementById('sync-modal').classList.add('hidden');
+      document.getElementById('sync-modal').classList.remove('flex');
+    }
+
+    function copyJsonToClipboard() {
+      const jsonStr = JSON.stringify(appState);
+      const tempArea = document.createElement('textarea');
+      tempArea.value = jsonStr;
+      tempArea.style.position = 'fixed';
+      tempArea.style.left = '-9999px';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('백업 코드가 복사되었습니다! 카톡에 붙여넣어 공유하세요.');
+      } catch (err) {
+        showAlert('복사에 실패했습니다. JSON 파일 저장을 이용해 주세요.');
+      } finally {
+        document.body.removeChild(tempArea);
+      }
+    }
+
+    function downloadJsonFile() {
+      const jsonStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `osaka_ishigaki_trip_${today}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('JSON 백업 파일이 다운로드되었습니다.');
+    }
+
+    async function applyImportedJson(rawString) {
+      try {
+        const parsed = JSON.parse(rawString.trim());
+        if (!parsed || !Array.isArray(parsed.schedules) || !Array.isArray(parsed.expenses) || !parsed.checklists) {
+          await showAlert('올바른 여행 데이터 형식이 아닙니다. 복사한 전체 텍스트를 다시 확인해 주세요.', '오류');
+          return;
+        }
+        const ok = await showConfirm('현재 기기의 여행 데이터를 불러온 데이터로 덮어쓸까요?', '데이터 덮어쓰기');
+        if (!ok) return;
+
+        appState = parsed;
+        saveState();
+        closeSyncModal();
+        render();
+        showToast('성공적으로 데이터를 불러왔습니다!');
+      } catch (e) {
+        await showAlert('데이터 해석에 실패했습니다. 텍스트 중간이 잘리지 않았는지 확인해 주세요.', '형식 오류');
+      }
+    }
+
+    function importJsonFromText() {
+      const val = document.getElementById('import-json-text').value;
+      if (!val.trim()) {
+        showToast('붙여넣은 백업 코드가 없습니다.');
+        return;
+      }
+      applyImportedJson(val);
+    }
+
+    function importJsonFromFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        applyImportedJson(e.target.result);
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // ==========================================
+    // 3. 환율 API 및 모달 제어
+    // ==========================================
+    function updateHeaderRate() {
+      document.getElementById('header-rate').innerText = appState.rate;
+      const badge = document.getElementById('rate-source-badge');
+      badge.className = appState.rateType === '실시간'
+        ? 'w-1.5 h-1.5 rounded-full bg-emerald-400'
+        : 'w-1.5 h-1.5 rounded-full bg-amber-400';
+    }
+
+    async function fetchLiveRate(silent = false) {
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/JPY');
+        const data = await res.json();
+        if (data && data.rates && data.rates.KRW) {
+          const rate100 = Math.round(data.rates.KRW * 100 * 10) / 10;
+          appState.rate = rate100;
+          appState.rateType = '실시간';
+          const inputEl = document.getElementById('input-rate');
+          if (inputEl) inputEl.value = rate100;
+          saveState();
+          if (!silent) showToast(`실시간 환율 적용 완료: 100¥ = ${rate100}원`);
+          render();
+        }
+      } catch (e) {
+        if (!silent) await showAlert('실시간 환율을 불러오지 못했습니다. 네트워크 상태를 확인하거나 수동으로 입력해 주세요.');
+      }
+    }
+
+    function openRateModal() {
+      document.getElementById('input-rate').value = appState.rate;
+      document.getElementById('rate-modal').classList.remove('hidden');
+      document.getElementById('rate-modal').classList.add('flex');
+    }
+    function closeRateModal() {
+      document.getElementById('rate-modal').classList.add('hidden');
+      document.getElementById('rate-modal').classList.remove('flex');
+    }
+    function setExcelRate() {
+      document.getElementById('input-rate').value = 845;
+    }
+    function saveRate() {
+      const val = parseFloat(document.getElementById('input-rate').value);
+      if (val && val > 0) {
+        appState.rate = val;
+        appState.rateType = val === 845 ? '엑셀기준' : '수동설정';
+        saveState();
+        closeRateModal();
+        render();
+        showToast(`환율이 100¥ = ${val}원으로 저장되었습니다.`);
+      }
+    }
+
+    // 구글맵 새 창 열기 유틸리티
+    function openGoogleMaps(query) {
+      const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    // ==========================================
+    // 4. 메인 탭 전환 & 렌더링
+    // ==========================================
+    function switchMainTab(tab) {
+      currentMainTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-blue-600', 'font-bold');
+        btn.classList.add('text-slate-400');
+      });
+      const activeBtn = document.getElementById(`nav-${tab}`);
+      activeBtn.classList.remove('text-slate-400');
+      activeBtn.classList.add('text-blue-600', 'font-bold');
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function render() {
+      updateHeaderRate();
+      const container = document.getElementById('app-content');
+      if (currentMainTab === 'schedule') {
+        container.innerHTML = renderScheduleTab();
+      } else if (currentMainTab === 'settlement') {
+        container.innerHTML = renderSettlementTab();
+      } else if (currentMainTab === 'checklist') {
+        container.innerHTML = renderChecklistTab();
+      }
+    }
+
+    // ==========================================
+    // 5. [탭 1] 일정표 & 출국 전 체크리스트
+    // ==========================================
+    function parseTimeMinutes(timeStr) {
+      const match = String(timeStr).match(/^(\d{1,2}):(\d{2})/);
+      if (match) {
+        return parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+      }
+      if (String(timeStr).includes('아침') || String(timeStr).includes('오전')) return 540;
+      if (String(timeStr).includes('점심')) return 720;
+      if (String(timeStr).includes('오후')) return 900;
+      if (String(timeStr).includes('저녁')) return 1140;
+      if (String(timeStr).includes('밤')) return 1320;
+      return 9999; // 시간미정 등은 맨 뒤로 정렬
+    }
+
+    function renderScheduleTab() {
+      const dates = [
+        { key: '12/7', label: '12/7', sub: '전야' },
+        { key: '12/8', label: '12/8', sub: '오사카1' },
+        { key: '12/9', label: '12/9', sub: '교토' },
+        { key: '12/10', label: '12/10', sub: '이시가키1' },
+        { key: '12/11', label: '12/11', sub: '이시가키2' },
+        { key: '12/12', label: '12/12', sub: '귀국' }
+      ];
+
+      const catColors = {
+        '교통': 'bg-blue-100 text-blue-700',
+        '항공': 'bg-indigo-100 text-indigo-700',
+        '숙소': 'bg-purple-100 text-purple-700',
+        '맛집/카페': 'bg-orange-100 text-orange-700',
+        '관광': 'bg-emerald-100 text-emerald-700',
+        '쇼핑': 'bg-pink-100 text-pink-700',
+        '기타': 'bg-slate-200 text-slate-700'
+      };
+
+      const filtered = appState.schedules
+        .filter(s => s.date === currentScheduleDate)
+        .sort((a, b) => parseTimeMinutes(a.time) - parseTimeMinutes(b.time));
+
+      let dateTabsHtml = dates.map(d => {
+        const active = d.key === currentScheduleDate;
+        const count = appState.schedules.filter(s => s.date === d.key).length;
+        return `
+          <button onclick="selectDate('${d.key}')" class="flex-shrink-0 px-3 py-2 rounded-xl border text-center transition active:scale-95 ${
+            active ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+          }">
+            <div class="text-xs font-bold">${d.label}</div>
+            <div class="text-[10px] ${active ? 'text-blue-300' : 'text-slate-400'}">${d.sub} (${count})</div>
+          </button>
+        `;
+      }).join('');
+
+      let listHtml = filtered.length === 0
+        ? `<div class="text-center py-10 bg-white rounded-2xl border border-dashed border-slate-300 text-slate-400 text-xs">등록된 일정이 없습니다. 아래 버튼으로 추가해 보세요!</div>`
+        : filtered.map(item => {
+            const krwCost = item.cost > 0
+              ? (item.curr === 'JPY' ? Math.round(item.cost * (appState.rate / 100)) : item.cost)
+              : 0;
+            const costBadge = item.cost > 0
+              ? `<span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
+                  ${item.curr === 'JPY' ? `¥${item.cost.toLocaleString()} (약 ${krwCost.toLocaleString()}원)` : `${item.cost.toLocaleString()}원`}
+                 </span>`
+              : '';
+            const safeMapKeyword = (item.mapQuery || item.title).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+            return `
+              <div class="bg-white p-3.5 rounded-2xl border ${item.done ? 'border-slate-200 opacity-60' : 'border-slate-200 shadow-sm'} transition">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-start gap-2.5 flex-1 min-w-0">
+                    <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleScheduleDone(${item.id})" class="mt-1 w-4 h-4 rounded text-blue-600 focus:ring-0 cursor-pointer" />
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                        <span class="text-xs font-extrabold text-slate-900">${item.time}</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${catColors[item.cat] || 'bg-slate-100'}">${item.cat}</span>
+                        ${costBadge}
+                      </div>
+                      <p class="text-sm font-semibold text-slate-800 break-words ${item.done ? 'line-through text-slate-400' : ''}">${item.title}</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-0.5 flex-shrink-0">
+                    <button onclick="openEditSchedule(${item.id})" class="p-2 text-slate-400 hover:text-blue-600 rounded-lg" title="수정">
+                      <i class="fa-solid fa-pen text-xs"></i>
+                    </button>
+                    <button onclick="deleteSchedule(${item.id})" class="p-2 text-slate-400 hover:text-red-500 rounded-lg" title="삭제">
+                      <i class="fa-solid fa-trash text-xs"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="mt-2.5 pt-2 border-t border-slate-100 flex justify-end">
+                  <button onclick="openGoogleMaps('${safeMapKeyword}')" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 active:scale-95 px-3 py-1.5 rounded-lg transition">
+                    <i class="fa-solid fa-location-dot"></i> 구글맵 위치/경로
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      // 엑셀 '해야하는 것' & '어플' 섹션 (12/7 전야 탭에서만 표시)
+      const todoGroups = ['해야하는 것', '필수 어플'];
+      const todoHtml = currentScheduleDate === '12/7'
+        ? `
+          <div class="pt-3 border-t border-slate-200 space-y-3">
+            ${todoGroups.map(grp => {
+              const items = appState.todos.filter(t => t.group === grp);
+              return `
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+                  <h4 class="text-xs font-bold text-slate-900 mb-2 flex items-center justify-between">
+                    <span>${grp === '해야하는 것' ? '📋 출국 전 해야하는 것' : '📱 일본 여행 필수 어플'}</span>
+                    <span class="text-[11px] font-extrabold text-blue-600">${items.filter(i => i.done).length}/${items.length}</span>
+                  </h4>
+                  <div class="space-y-1">
+                    ${items.map(t => `
+                      <label class="flex items-center gap-2.5 text-xs py-1.5 cursor-pointer hover:bg-slate-50 rounded-lg px-1">
+                        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo(${t.id})" class="w-4 h-4 rounded text-blue-600" />
+                        <span class="${t.done ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${t.text}</span>
+                      </label>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `
+        : '';
+
+      return `
+        <!-- 날짜 선택 가로 스크롤 -->
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          ${dateTabsHtml}
+        </div>
+
+        <!-- 일정 상단 액션바 -->
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-800">${currentScheduleDate} 상세 타임테이블</h2>
+          <button onclick="openAddSchedule()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm transition">
+            + 일정 추가
+          </button>
+        </div>
+
+        <!-- 일정 리스트 -->
+        <div class="space-y-2.5">
+          ${listHtml}
+        </div>
+
+        <!-- 전야(12/7) 전용 체크 영역 -->
+        ${todoHtml}
+      `;
+    }
+
+    function selectDate(d) {
+      currentScheduleDate = d;
+      render();
+    }
+    function toggleScheduleDone(id) {
+      const item = appState.schedules.find(s => s.id === id);
+      if (item) { item.done = !item.done; saveState(); render(); }
+    }
+    async function deleteSchedule(id) {
+      const ok = await showConfirm('이 일정을 삭제할까요?', '일정 삭제');
+      if (ok) {
+        appState.schedules = appState.schedules.filter(s => s.id !== id);
+        saveState(); render();
+        showToast('일정이 삭제되었습니다.');
+      }
+    }
+    function openAddSchedule() {
+      document.getElementById('schedule-modal-title').innerText = '새 일정 추가';
+      document.getElementById('edit-schedule-id').value = '';
+      document.getElementById('sched-date').value = currentScheduleDate;
+      document.getElementById('sched-time').value = '';
+      document.getElementById('sched-cat').value = '맛집/카페';
+      document.getElementById('sched-title').value = '';
+      document.getElementById('sched-cost').value = '';
+      document.getElementById('sched-curr').value = 'JPY';
+      document.getElementById('sched-map').value = '';
+      document.getElementById('schedule-modal').classList.remove('hidden');
+      document.getElementById('schedule-modal').classList.add('flex');
+    }
+    function openEditSchedule(id) {
+      const item = appState.schedules.find(s => s.id === id);
+      if (!item) return;
+      document.getElementById('schedule-modal-title').innerText = '일정 수정';
+      document.getElementById('edit-schedule-id').value = item.id;
+      document.getElementById('sched-date').value = item.date;
+      document.getElementById('sched-time').value = item.time;
+      document.getElementById('sched-cat').value = item.cat;
+      document.getElementById('sched-title').value = item.title;
+      document.getElementById('sched-cost').value = item.cost || '';
+      document.getElementById('sched-curr').value = item.curr;
+      document.getElementById('sched-map').value = item.mapQuery || '';
+      document.getElementById('schedule-modal').classList.remove('hidden');
+      document.getElementById('schedule-modal').classList.add('flex');
+    }
+    function closeScheduleModal() {
+      document.getElementById('schedule-modal').classList.add('hidden');
+      document.getElementById('schedule-modal').classList.remove('flex');
+    }
+    async function saveSchedule() {
+      const editId = document.getElementById('edit-schedule-id').value;
+      const date = document.getElementById('sched-date').value;
+      const time = document.getElementById('sched-time').value.trim() || '시간미정';
+      const cat = document.getElementById('sched-cat').value;
+      const title = document.getElementById('sched-title').value.trim();
+      const cost = parseFloat(document.getElementById('sched-cost').value) || 0;
+      const curr = document.getElementById('sched-curr').value;
+      const mapQuery = document.getElementById('sched-map').value.trim();
+
+      if (!title) { await showAlert('일정 내용을 입력해 주세요!'); return; }
+
+      if (editId) {
+        const idx = appState.schedules.findIndex(s => s.id == editId);
+        if (idx > -1) {
+          appState.schedules[idx] = { ...appState.schedules[idx], date, time, cat, title, cost, curr, mapQuery };
+        }
+        showToast('일정이 수정되었습니다.');
+      } else {
+        appState.schedules.push({
+          id: Date.now(), date, time, cat, title, cost, curr, mapQuery, done: false
+        });
+        showToast('새 일정이 추가되었습니다.');
+      }
+      currentScheduleDate = date;
+      saveState();
+      closeScheduleModal();
+      render();
+    }
+    function toggleTodo(id) {
+      const t = appState.todos.find(item => item.id === id);
+      if (t) { t.done = !t.done; saveState(); render(); }
+    }
+
+    // ==========================================
+    // 6. [탭 2] 실시간 엔화 계산기 & 각자 정산 페이지
+    // ==========================================
+    let calcJpyValue = 1000;
+
+    function renderSettlementTab() {
+      let totalKrw = 0;
+      let suhyunShare = 0;
+      let hariShare = 0;
+      let suhyunPaid = 0;
+      let hariPaid = 0;
+      let unpaidTotal = 0;
+
+      const catTotals = { '교통': 0, '숙박': 0, '음식': 0, '쇼핑': 0, '관광': 0, '기타': 0 };
+
+      const rowsHtml = appState.expenses.map(exp => {
+        const krw = exp.curr === 'JPY' ? Math.round(exp.amount * (appState.rate / 100)) : exp.amount;
+        totalKrw += krw;
+        if (catTotals[exp.cat] !== undefined) catTotals[exp.cat] += krw;
+
+        let sCost = 0, hCost = 0;
+        if (exp.split === 'both') { sCost = krw / 2; hCost = krw / 2; }
+        else if (exp.split === 'hari') { hCost = krw; }
+        else if (exp.split === 'suhyun') { sCost = krw; }
+
+        suhyunShare += sCost;
+        hariShare += hCost;
+
+        if (exp.payer === '수현') suhyunPaid += krw;
+        else if (exp.payer === '하리') hariPaid += krw;
+        else unpaidTotal += krw;
+
+        const payerBadge = exp.payer === '수현'
+          ? '<span class="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded text-[10px] font-bold">수현 결제</span>'
+          : exp.payer === '하리'
+          ? '<span class="bg-pink-100 text-pink-700 px-1.5 py-0.5 rounded text-[10px] font-bold">하리 결제</span>'
+          : '<span class="bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded text-[10px] font-bold">결제자 미정</span>';
+
+        const splitLabel = exp.split === 'both' ? '1/2 정산' : (exp.split === 'hari' ? '하리 단독' : '수현 단독');
+
+        return `
+          <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2 shadow-2xs">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 mb-0.5 flex-wrap">
+                <span class="text-[10px] font-bold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">${exp.cat}</span>
+                ${payerBadge}
+                <span class="text-[10px] text-slate-400">${splitLabel}</span>
+              </div>
+              <p class="text-xs font-bold text-slate-800 truncate">${exp.title}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">
+                ${exp.curr === 'JPY' ? `¥${exp.amount.toLocaleString()} → ` : ''}<strong class="text-slate-800">${krw.toLocaleString()}원</strong>
+                <span class="text-[10px] text-slate-400 ml-1">(수현 ${Math.round(sCost).toLocaleString()} / 하리 ${Math.round(hCost).toLocaleString()})</span>
+              </p>
+            </div>
+            <div class="flex items-center gap-1 flex-shrink-0">
+              <button onclick="cyclePayer(${exp.id})" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 rounded-lg text-[10px] font-bold text-slate-700 transition" title="결제자 변경">
+                결제변경
+              </button>
+              <button onclick="deleteExpense(${exp.id})" class="p-2 text-slate-400 hover:text-red-500 rounded-lg">
+                <i class="fa-solid fa-xmark text-xs"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      let paidSuhyunShare = 0;
+      let paidHariShare = 0;
+      appState.expenses.forEach(exp => {
+        if (exp.payer === '미정') return;
+        const krw = exp.curr === 'JPY' ? Math.round(exp.amount * (appState.rate / 100)) : exp.amount;
+        if (exp.split === 'both') { paidSuhyunShare += krw / 2; paidHariShare += krw / 2; }
+        else if (exp.split === 'hari') { paidHariShare += krw; }
+        else if (exp.split === 'suhyun') { paidSuhyunShare += krw; }
+      });
+
+      const suhyunNet = Math.round(suhyunPaid - paidSuhyunShare);
+      let transferMessage = '';
+      if (suhyunNet > 0) {
+        transferMessage = `<span class="text-pink-600 font-extrabold">하리</span> → <span class="text-blue-600 font-extrabold">수현</span>에게 <strong class="text-base text-slate-900 underline">${suhyunNet.toLocaleString()}원</strong> 송금`;
+      } else if (suhyunNet < 0) {
+        transferMessage = `<span class="text-blue-600 font-extrabold">수현</span> → <span class="text-pink-600 font-extrabold">하리</span>에게 <strong class="text-base text-slate-900 underline">${Math.abs(suhyunNet).toLocaleString()}원</strong> 송금`;
+      } else {
+        transferMessage = `<span class="text-emerald-600 font-bold">현재 정산 완료! 주고받을 금액 0원</span>`;
+      }
+
+      const initKrw = Math.round(calcJpyValue * (appState.rate / 100));
+
+      return `
+        <!-- 1. 실시간 엔화 환율 계산기 카드 -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900"><i class="fa-solid fa-yen-sign text-blue-600 mr-1"></i>빠른 엔화 환율 계산기</h2>
+            <span class="text-[11px] text-slate-400">100¥ = ${appState.rate}원</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 items-center">
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <label class="text-[10px] font-bold text-slate-400 block">일본 엔화 (JPY ¥)</label>
+              <input type="number" id="calc-jpy" value="${calcJpyValue}" oninput="onJpyInput(this.value)" class="w-full bg-transparent text-base font-extrabold text-slate-900 focus:outline-none mt-0.5" />
+            </div>
+            <div class="bg-blue-50/70 p-2.5 rounded-xl border border-blue-100">
+              <label class="text-[10px] font-bold text-blue-500 block">한국 원화 (KRW ₩)</label>
+              <input type="number" id="calc-krw" value="${initKrw}" oninput="onKrwInput(this.value)" class="w-full bg-transparent text-base font-extrabold text-blue-700 focus:outline-none mt-0.5" />
+            </div>
+          </div>
+
+          <!-- 빠른 금액 버튼 -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+            <button onclick="addCalcJpy(100)" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 rounded-lg text-xs font-bold text-slate-700">+100¥</button>
+            <button onclick="addCalcJpy(500)" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 rounded-lg text-xs font-bold text-slate-700">+500¥</button>
+            <button onclick="addCalcJpy(1000)" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 rounded-lg text-xs font-bold text-slate-700">+1,000¥</button>
+            <button onclick="addCalcJpy(5000)" class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 active:scale-95 rounded-lg text-xs font-bold text-slate-700">+5,000¥</button>
+            <button onclick="resetCalcJpy()" class="px-2.5 py-1.5 bg-red-50 text-red-600 active:scale-95 rounded-lg text-xs font-bold ml-auto">초기화</button>
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+            <span class="text-slate-500">1인당 반띵(1/2): <strong id="calc-half" class="text-slate-800">${Math.round(initKrw / 2).toLocaleString()}원</strong></span>
+            <button onclick="quickAddFromCalc()" class="bg-slate-900 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-800 active:scale-95 transition">
+              + 정산에 바로 추가
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. 각자 정산 요약 대시보드 (엑셀 정산 시트 요약) -->
+        <div class="bg-slate-900 text-white p-4 rounded-2xl shadow-md space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-300">📊 하리 & 수현 정산 요약</span>
+            <span class="text-xs font-bold text-amber-300">총 지출 ${totalKrw.toLocaleString()}원</span>
+          </div>
+
+          <!-- 송금 결과 박스 -->
+          <div class="bg-white text-slate-800 p-3 rounded-xl text-center text-xs shadow-inner">
+            <div class="text-[10px] text-slate-400 mb-0.5">결제 완료 항목 기준 최종 정산</div>
+            <div>${transferMessage}</div>
+            ${unpaidTotal > 0 ? `<div class="text-[10px] text-amber-600 font-semibold mt-1">※ 결제자 미정 항목(${unpaidTotal.toLocaleString()}원)은 '결제변경'을 눌러 결제자를 지정해 주세요!</div>` : ''}
+          </div>
+
+          <!-- 개인별 총 부담액 비교 -->
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-slate-800 p-2.5 rounded-xl">
+              <div class="text-blue-300 font-bold mb-1">수현 총 몫 / 실제결제</div>
+              <div class="font-extrabold text-sm">${Math.round(suhyunShare).toLocaleString()}원</div>
+              <div class="text-[10px] text-slate-400">실제 결제: ${suhyunPaid.toLocaleString()}원</div>
+            </div>
+            <div class="bg-slate-800 p-2.5 rounded-xl">
+              <div class="text-pink-300 font-bold mb-1">하리 총 몫 / 실제결제</div>
+              <div class="font-extrabold text-sm">${Math.round(hariShare).toLocaleString()}원</div>
+              <div class="text-[10px] text-slate-400">실제 결제: ${hariPaid.toLocaleString()}원</div>
+            </div>
+          </div>
+
+          <!-- 카테고리별 지출 미니 바 -->
+          <div class="grid grid-cols-3 gap-1.5 pt-1 text-[10px] text-slate-300">
+            <div class="bg-slate-800/70 px-2 py-1 rounded">교통: ${catTotals['교통'].toLocaleString()}</div>
+            <div class="bg-slate-800/70 px-2 py-1 rounded">숙박: ${catTotals['숙박'].toLocaleString()}</div>
+            <div class="bg-slate-800/70 px-2 py-1 rounded">음식: ${catTotals['음식'].toLocaleString()}</div>
+            <div class="bg-slate-800/70 px-2 py-1 rounded">쇼핑: ${catTotals['쇼핑'].toLocaleString()}</div>
+            <div class="bg-slate-800/70 px-2 py-1 rounded">관광: ${catTotals['관광'].toLocaleString()}</div>
+            <div class="bg-slate-800/70 px-2 py-1 rounded">기타: ${catTotals['기타'].toLocaleString()}</div>
+          </div>
+        </div>
+
+        <!-- 3. 상세 정산 내역 리스트 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">지출 및 정산 내역 (${appState.expenses.length}건)</h3>
+            <button onclick="openExpenseModal()" class="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm transition">
+              + 내역 추가
+            </button>
+          </div>
+          <div class="space-y-2">
+            ${rowsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    // 환율 계산기 인터랙션
+    function onJpyInput(val) {
+      calcJpyValue = parseFloat(val) || 0;
+      const krw = Math.round(calcJpyValue * (appState.rate / 100));
+      document.getElementById('calc-krw').value = krw;
+      document.getElementById('calc-half').innerText = `${Math.round(krw / 2).toLocaleString()}원`;
+    }
+    function onKrwInput(val) {
+      const krw = parseFloat(val) || 0;
+      calcJpyValue = Math.round(krw / (appState.rate / 100));
+      document.getElementById('calc-jpy').value = calcJpyValue;
+      document.getElementById('calc-half').innerText = `${Math.round(krw / 2).toLocaleString()}원`;
+    }
+    function addCalcJpy(amt) {
+      calcJpyValue = (parseFloat(document.getElementById('calc-jpy').value) || 0) + amt;
+      document.getElementById('calc-jpy').value = calcJpyValue;
+      onJpyInput(calcJpyValue);
+    }
+    function resetCalcJpy() {
+      calcJpyValue = 0;
+      document.getElementById('calc-jpy').value = 0;
+      onJpyInput(0);
+    }
+    function quickAddFromCalc() {
+      openExpenseModal();
+      document.getElementById('exp-amount').value = calcJpyValue;
+      document.getElementById('exp-curr').value = 'JPY';
+    }
+
+    // 정산 내역 추가/수정/삭제
+    function openExpenseModal() {
+      document.getElementById('exp-title').value = '';
+      document.getElementById('exp-amount').value = '';
+      document.getElementById('expense-modal').classList.remove('hidden');
+      document.getElementById('expense-modal').classList.add('flex');
+    }
+    function closeExpenseModal() {
+      document.getElementById('expense-modal').classList.add('hidden');
+      document.getElementById('expense-modal').classList.remove('flex');
+    }
+    async function saveExpense() {
+      const cat = document.getElementById('exp-cat').value;
+      const payer = document.getElementById('exp-payer').value;
+      const title = document.getElementById('exp-title').value.trim();
+      const amount = parseFloat(document.getElementById('exp-amount').value) || 0;
+      const curr = document.getElementById('exp-curr').value;
+      const split = document.getElementById('exp-split').value;
+
+      if (!title || amount <= 0) { await showAlert('항목 내용과 금액을 입력해 주세요!'); return; }
+
+      appState.expenses.unshift({
+        id: Date.now(), date: '여행중', cat, title, amount, curr, payer, split
+      });
+      saveState();
+      closeExpenseModal();
+      render();
+      showToast('정산 내역이 추가되었습니다.');
+    }
+    function cyclePayer(id) {
+      const exp = appState.expenses.find(e => e.id === id);
+      if (!exp) return;
+      const order = ['수현', '하리', '미정'];
+      exp.payer = order[(order.indexOf(exp.payer) + 1) % order.length];
+      saveState(); render();
+      showToast(`결제자 변경: ${exp.payer}`);
+    }
+    async function deleteExpense(id) {
+      const ok = await showConfirm('이 정산 내역을 삭제할까요?', '내역 삭제');
+      if (ok) {
+        appState.expenses = appState.expenses.filter(e => e.id !== id);
+        saveState(); render();
+        showToast('정산 내역이 삭제되었습니다.');
+      }
+    }
+
+    // ==========================================
+    // 7. [탭 3] 개인별 준비물 & 살 것 체크리스트 (hr / su)
+    // ==========================================
+    function renderChecklistTab() {
+      const personData = appState.checklists[currentPerson];
+      const isPacking = currentCheckSubTab === 'packing';
+      const items = isPacking ? personData.packing : personData.buying;
+
+      const groupKey = isPacking ? 'cat' : 'store';
+      const groups = [...new Set(items.map(i => i[groupKey]))];
+
+      const totalCount = items.length;
+      const doneCount = items.filter(i => i.done).length;
+      const percent = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+      const groupHtml = groups.map(g => {
+        const gItems = items.filter(i => i[groupKey] === g);
+        const safeStoreKeyword = g.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const mapBtn = !isPacking
+          ? `<button onclick="openGoogleMaps('${safeStoreKeyword}')" class="text-[10px] font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg hover:bg-blue-100 active:scale-95 transition">
+               <i class="fa-solid fa-location-dot mr-0.5"></i>매장찾기
+             </button>`
+          : '';
+
+        return `
+          <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-100">
+              <span class="text-xs font-extrabold text-slate-800">${g}</span>
+              ${mapBtn}
+            </div>
+            <div class="space-y-1">
+              ${gItems.map(item => `
+                <div class="flex items-center justify-between gap-2 py-1.5 hover:bg-slate-50 rounded-lg px-1">
+                  <label class="flex items-center gap-2.5 flex-1 cursor-pointer">
+                    <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleCheckItem('${item.id}')" class="w-4 h-4 rounded text-blue-600" />
+                    <span class="text-xs ${item.done ? 'line-through text-slate-400' : 'text-slate-700 font-medium'}">${item.text}</span>
+                  </label>
+                  <button onclick="deleteCheckItem('${item.id}')" class="text-slate-300 hover:text-red-500 p-1.5">
+                    <i class="fa-solid fa-xmark text-xs"></i>
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const categoryOptions = isPacking
+        ? `<option value="디지털">디지털</option><option value="화장">화장</option><option value="옷">옷</option><option value="기타">기타</option>`
+        : `<option value="돈키호테">돈키호테</option><option value="엣코스메">엣코스메</option><option value="isshin drug">isshin drug</option><option value="패밀리마트">패밀리마트</option><option value="로손">로손</option><option value="세븐일레븐">세븐일레븐</option><option value="무인양품">무인양품</option><option value="스탠다드 프로덕트">스탠다드 프로덕트</option><option value="유니클로">유니클로</option><option value="3 COINS">3 COINS</option><option value="기타/잡화">기타/잡화</option>`;
+
+      return `
+        <!-- 1. 수현 / 하리 사람 선택 스위처 -->
+        <div class="grid grid-cols-2 gap-2 bg-slate-200/80 p-1 rounded-xl">
+          <button onclick="switchPerson('su')" class="py-2.5 rounded-lg text-xs font-extrabold transition ${
+            currentPerson === 'su' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-600'
+          }">
+            수현
+          </button>
+          <button onclick="switchPerson('hr')" class="py-2.5 rounded-lg text-xs font-extrabold transition ${
+            currentPerson === 'hr' ? 'bg-white text-pink-600 shadow-sm' : 'text-slate-600'
+          }">
+            하리
+          </button>
+        </div>
+
+        <!-- 2. 준비물 vs 살 것(쇼핑) 서브 탭 -->
+        <div class="flex border-b border-slate-200">
+          <button onclick="switchCheckSubTab('packing')" class="flex-1 py-2.5 text-xs font-bold border-b-2 transition ${
+            isPacking ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400'
+          }">
+            🎒 짐 싸기 준비물 (${personData.packing.filter(i=>i.done).length}/${personData.packing.length})
+          </button>
+          <button onclick="switchCheckSubTab('buying')" class="flex-1 py-2.5 text-xs font-bold border-b-2 transition ${
+            !isPacking ? 'border-slate-900 text-slate-900' : 'border-transparent text-slate-400'
+          }">
+            🛍️ 일본 살 것 리스트 (${personData.buying.filter(i=>i.done).length}/${personData.buying.length})
+          </button>
+        </div>
+
+        <!-- 진행률 바 -->
+        <div class="bg-white p-3 rounded-xl border border-slate-200 flex items-center gap-3">
+          <div class="flex-1 bg-slate-100 h-2.5 rounded-full overflow-hidden">
+            <div class="bg-blue-600 h-full transition-all duration-300" style="width: ${percent}%"></div>
+          </div>
+          <span class="text-xs font-extrabold text-blue-600">${percent}% 완료</span>
+        </div>
+
+        <!-- 새 항목 빠른 추가 폼 -->
+        <div class="bg-white p-3 rounded-2xl border border-slate-200 flex gap-1.5">
+          <select id="new-check-group" class="px-2 py-2.5 border border-slate-300 rounded-xl text-xs bg-slate-50 font-semibold max-w-[115px]">
+            ${categoryOptions}
+          </select>
+          <input type="text" id="new-check-text" placeholder="${isPacking ? '추가할 준비물 입력' : '살 것 아이템 입력'}" onkeypress="if(event.key==='Enter') addCheckItem()" class="flex-1 px-2.5 py-2.5 border border-slate-300 rounded-xl text-xs" />
+          <button onclick="addCheckItem()" class="bg-slate-900 text-white px-3.5 py-2.5 rounded-xl text-xs font-bold active:scale-95 transition">추가</button>
+        </div>
+
+        <!-- 체크리스트 그룹 카드들 -->
+        <div class="space-y-3">
+          ${groupHtml}
+        </div>
+
+        <!-- 데이터 공유 및 초기화 버튼 -->
+        <div class="pt-4 pb-2 flex items-center justify-center gap-4">
+          <button onclick="openSyncModal()" class="text-[11px] font-bold text-blue-600 underline hover:text-blue-700">
+            데이터 공유·백업하기
+          </button>
+          <span class="text-slate-300">|</span>
+          <button onclick="resetAllData()" class="text-[11px] text-slate-400 underline hover:text-slate-600">
+            엑셀 원본 데이터로 초기화
+          </button>
+        </div>
+      `;
+    }
+
+    function switchPerson(p) {
+      currentPerson = p;
+      render();
+    }
+    function switchCheckSubTab(sub) {
+      currentCheckSubTab = sub;
+      render();
+    }
+    function toggleCheckItem(id) {
+      const list = appState.checklists[currentPerson][currentCheckSubTab];
+      const item = list.find(i => i.id === id);
+      if (item) { item.done = !item.done; saveState(); render(); }
+    }
+    function deleteCheckItem(id) {
+      appState.checklists[currentPerson][currentCheckSubTab] =
+        appState.checklists[currentPerson][currentCheckSubTab].filter(i => i.id !== id);
+      saveState(); render();
+    }
+    function addCheckItem() {
+      const grp = document.getElementById('new-check-group').value;
+      const txt = document.getElementById('new-check-text').value.trim();
+      if (!txt) return;
+
+      const isPacking = currentCheckSubTab === 'packing';
+      const newItem = isPacking
+        ? { id: 'item-' + Date.now(), cat: grp, text: txt, done: false }
+        : { id: 'item-' + Date.now(), store: grp, text: txt, done: false };
+
+      appState.checklists[currentPerson][currentCheckSubTab].push(newItem);
+      saveState(); render();
+      showToast('체크리스트에 추가되었습니다.');
+    }
+
+    // ==========================================
+    // 8. 앱 최초 실행
+    // ==========================================
+    render();
+  </script>
+</body>
+</html>
